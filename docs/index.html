@@ -782,8 +782,8 @@ python run.py</code></pre>
     const i = stopAt();
     if (i !== guide.now) { guide.prev = guide.now; guide.now = i; guide.fadeAt = performance.now(); guide.phase = 0.05; }
   }
-  // a hand in the background that swipes as you scroll: in the top section it is big, in the empty space beside
-  // the intro; after that it sits in the margins, right then left, moving as far across as you've scrolled
+  // a hand in the background that moves as you scroll: in the top section a big fist knob beside the intro;
+  // after that it sits in the margins, right then left, swiping as far across as you've scrolled
   function drawGuide(now) {
     const [cx, w, h] = fit(drift);
     guideLabel.style.opacity = 0;
@@ -808,6 +808,13 @@ python run.py</code></pre>
       const b = i >= 0 ? box(i) : null;
       if (!b || alpha <= 0) return;
       const s = Math.min((b.bh - 14) / 2.1, b.bw / 3.2) * 0.95;
+      if (i === 0) {
+        // the top one is the volume knob: a fist that twists one way and back as you scroll past the intro
+        cx.save(); cx.translate(b.x, b.y); cx.globalAlpha = alpha * b.alpha;
+        CARD.knob(cx, b.bw, b.bh, s * 0.9, reduce ? 0.55 : 0.75 + progress(0));
+        cx.restore();
+        return;
+      }
       // right side swipes left, left side swipes right
       const dir = i % 2 ? 1 : -1, left = !!(i % 2);
       const p = reduce ? 0.5 : ease(progress(i));
