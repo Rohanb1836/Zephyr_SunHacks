@@ -3,111 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zephyr: hands-free control for Mac and Windows</title>
+<title>Zephyr: control your computer with your hands</title>
 <meta name="description" content="Zephyr turns your webcam into a hands-free controller for your Mac or Windows PC, and your Roku TV. Try the live hand tracking demo in your browser, then download the app.">
-<meta name="theme-color" content="#bfe5e6">
+<meta name="theme-color" content="#0a0c11">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='4' y='4' width='92' height='92' rx='21' fill='%23121b1e'/%3E%3Cpath d='M17 77 L64 77 Q75 77 66.8 69.7 L27.2 34.3 Q19 27 30 27 L77 27' fill='none' stroke='%23bfe5e6' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='77' cy='27' r='9' fill='%23f4fbfb'/%3E%3C/svg%3E">
 <style>
+@font-face { font-family: "Funnel Display"; src: url("fonts/FunnelDisplay-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Funnel Display"; src: url("fonts/FunnelDisplay-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Gabarito"; src: url("fonts/Gabarito-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Gabarito"; src: url("fonts/Gabarito-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Big Shoulders"; src: url("fonts/BigShoulders-Bold.woff") format("woff"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Instrument Sans"; src: url("fonts/InstrumentSans-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Instrument Sans"; src: url("fonts/InstrumentSans-Bold.woff") format("woff"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Instrument Serif"; src: url("fonts/InstrumentSerif-Italic.woff") format("woff"); font-style: italic; font-weight: 400; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Bold.woff") format("woff"); font-weight: 600 700; font-display: swap; }
 :root {
-  /* an editorial page on pale aqua and paper: huge condensed uppercase titles, a serif italic for
-     the quiet words, pill buttons, ticker bands. The demo bench is the one dark object, like a device. */
+  /* night: the whole page is the same dark object as the demo, lit by the tracked hands */
   --aqua: #bfe5e6;
-  --aqua-2: #a9dcdd;
-  --paper: #f4f2ed;
-  --ink: #0f1718;
-  --ink-2: #4a5759;
-  --line: rgba(15, 23, 24, 0.16);
-  --violet: #5b3fe0;
+  --teal: #6cc3c6;
+  --ink: #0f1718;          /* dark text on aqua buttons inside the demo */
   --night: #0b0d12;
+  --bg: #0a0c11;
+  --panel: #10141b;
+  --panel-2: #151a23;
+  --fg: #e8eff0;
+  --fg-2: #98a6a8;
+  --line: rgba(232, 239, 240, 0.1);
+  --tip: #f8f4ff;
+  --glow: #c6a3ff;
+  --violet: #8f74ff;
   --font-display: "Big Shoulders", "Arial Narrow", "Helvetica Neue", system-ui, sans-serif;
-  --font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
-  --font-body: "Instrument Sans", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --font-head: "Funnel Display", "Gabarito", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --font-body: "Gabarito", -apple-system, "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
-a { color: inherit; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 17px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 img, svg, canvas { max-width: 100%; }
-.wrap { max-width: 1320px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 48px); }
-.skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: var(--paper); padding: 8px 12px; border-radius: 8px; z-index: 10; }
+#drift { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; }
+.guide-label { position: fixed; z-index: 0; pointer-events: none; font: 700 14px/1.2 var(--font-body); color: var(--aqua); text-align: center; opacity: 0; transition: opacity 0.3s; }
+.page { position: relative; z-index: 1; }
+.wrap { max-width: 1180px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 40px); }
+.prose { max-width: 680px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--aqua); color: var(--ink); padding: 8px 12px; border-radius: 8px; z-index: 10; }
 .skip:focus { left: 8px; }
-:is(a, button, input):focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }
-.display { font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: -0.012em; line-height: 0.86; }
-.serif { font-family: var(--font-serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: -0.01em; }
-.label { font: 600 12px/1.2 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+:is(a, button, input, summary):focus-visible { outline: 2px solid var(--glow); outline-offset: 3px; }
+h1, h2 { font-family: var(--font-head); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.12; margin: 0 0 14px; }
+h3 { font-size: 18px; line-height: 1.3; margin: 0; font-weight: 700; }
+p { margin: 0 0 14px; }
+.muted { color: var(--fg-2); }
+code, kbd { font-family: var(--font-mono); font-size: 0.88em; }
+.glowtext { color: var(--tip); text-shadow: 0 0 22px rgba(198, 163, 255, 0.75); }
 
-/* pills */
+/* buttons (the demo keeps its own pills) */
 .pill { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: 600 13px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 16px 24px; border-radius: 999px; border: 1px solid var(--ink); color: var(--ink); background: transparent; text-decoration: none; cursor: pointer; transition: background 0.18s, color 0.18s, border-color 0.18s; }
 .pill svg { width: 16px; height: 16px; }
-.pill:hover { background: var(--ink); color: var(--paper); }
-.pill.solid { background: var(--ink); color: var(--paper); }
-.pill.solid:hover { background: var(--violet); border-color: var(--violet); }
 .pill.small { padding: 11px 16px; font-size: 12px; }
 .pill:disabled { opacity: 0.55; cursor: progress; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--aqua); background: var(--aqua); color: var(--ink); font: 700 15px/1 var(--font-body); text-decoration: none; transition: background 0.15s, box-shadow 0.15s; }
+.btn:hover { background: #dff3f3; box-shadow: 0 0 24px rgba(191, 229, 230, 0.35); }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--aqua); box-shadow: none; }
+.btn svg { width: 16px; height: 16px; }
 
-/* header and hero, on aqua */
-.hero-band { background: var(--aqua); }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; padding-block: 22px; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-.brand svg { width: 34px; height: 34px; }
-.brand span { font-family: var(--font-display); font-weight: 700; font-size: 26px; letter-spacing: 0.02em; text-transform: uppercase; }
-.top nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.top nav a { font: 600 12px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; padding: 11px 14px; border-radius: 999px; }
-.top nav a:hover { background: rgba(15, 23, 24, 0.08); }
-.top nav a.pill { padding: 11px 16px; }
-.top nav a.pill:hover { background: var(--violet); }
-
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px clamp(24px, 4vw, 56px); padding-block: clamp(28px, 5vw, 64px) clamp(36px, 5vw, 64px); align-items: end; }
-.hero h1 { margin: 0; font-size: clamp(64px, 13.4vw, 196px); }
-.hero h1 span { display: block; }
-.hero h1 .serif { font-size: 0.86em; line-height: 0.95; }
-.eyebrow { margin: 0 0 22px; }
-.hero-mark { width: clamp(150px, 22vw, 300px); align-self: start; margin-top: 40px; }
-.hero-mark svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 30px 40px rgba(15, 23, 24, 0.22)); }
-.mark-stroke { fill: none; stroke: url(#markInk); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: write 1.6s cubic-bezier(0.65, 0.05, 0.3, 1) 0.25s both; }
-.mark-tip { fill: #f4fbfb; filter: url(#tipGlow); transform-box: fill-box; transform-origin: center; animation: tip 0.5s ease-out 1.7s both, breathe 4s ease-in-out 2.4s infinite; }
-@keyframes write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes tip { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
-@keyframes breathe { 50% { opacity: 0.78; } }
-.hero-foot { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.1fr) auto; gap: 24px 48px; align-items: end; border-top: 1px solid var(--line); padding-top: 28px; }
-.lede { margin: 0; font-size: clamp(18px, 1.7vw, 22px); line-height: 1.45; max-width: 46ch; }
-.cta { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
-.fine { grid-column: 1 / -1; margin: 0; color: var(--ink-2); }
-
-/* ticker */
-.ticker { background: var(--ink); color: var(--aqua); overflow: hidden; padding-block: 18px; border-block: 1px solid var(--ink); }
-.ticker-track { display: flex; width: max-content; animation: ticker 48s linear infinite; }
-.ticker ul { display: flex; margin: 0; padding: 0; list-style: none; }
-.ticker li { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3vw, 40px); line-height: 1; text-transform: uppercase; white-space: nowrap; padding-right: 28px; }
-.ticker li::after { content: "✳"; display: inline-block; margin-left: 28px; color: #f4f2ed; font-size: 0.6em; vertical-align: 0.25em; }
-.ticker li em { font-family: var(--font-serif); font-style: italic; font-weight: 400; text-transform: none; color: #f4f2ed; }
-@keyframes ticker { to { transform: translateX(-50%); } }
-
-/* numbers */
-.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
-.stats div { padding: clamp(24px, 3vw, 40px) clamp(14px, 2vw, 28px) clamp(24px, 3vw, 36px) 0; border-right: 1px solid var(--line); }
-.stats div + div { padding-left: clamp(14px, 2vw, 28px); }
-.stats div:last-child { border-right: 0; }
-.stats b { display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(72px, 9vw, 140px); line-height: 0.85; letter-spacing: -0.02em; }
-.stats span { display: block; margin-top: 12px; color: var(--ink-2); max-width: 22ch; }
+/* header and intro */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 700 20px/1 var(--font-head); letter-spacing: -0.01em; }
+.brand svg { width: 30px; height: 30px; }
+.top nav { display: flex; align-items: center; gap: 4px 18px; flex-wrap: wrap; font-size: 15px; }
+.top nav a { text-decoration: none; color: var(--fg-2); }
+.top nav a:hover { color: var(--fg); }
+.top nav a.btn { color: var(--ink); padding: 10px 16px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 40px; align-items: center; padding-block: clamp(24px, 5vw, 64px) clamp(28px, 4vw, 48px); }
+.intro > div { max-width: 620px; }
+.intro h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.04; margin: 0 0 20px; }
+.intro .lede { font-size: clamp(18px, 1.6vw, 20px); color: var(--fg-2); max-width: 54ch; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 26px; }
+.actions .note { font-size: 14px; color: var(--fg-2); }
+.hero-hand { position: relative; }
+.hero-hand canvas { display: block; width: 100%; height: clamp(260px, 32vw, 400px); }
+.hero-hand p { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; text-align: center; font: 400 15px/1 var(--font-body); color: var(--fg-2); }
+.hero-hand p b { color: var(--aqua); font-weight: 700; }
 
 /* sections */
-section { padding-block: clamp(56px, 8vw, 120px); }
-.sec-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 28px; align-items: start; margin-bottom: clamp(28px, 4vw, 52px); }
-.sec-n { padding-top: 0.6em; }
-.sec-head h2 { margin: 0; font-size: clamp(52px, 8.4vw, 128px); }
-.sec-head h2 .serif { display: block; }
-.sec-head p { grid-column: 2; margin: 14px 0 0; color: var(--ink-2); max-width: 58ch; font-size: 18px; }
-.band { background: var(--aqua); }
-.band .sec-head p, .band .ink-2 { color: #34494b; }
+section { padding-block: clamp(44px, 7vw, 88px); }
+section + section { border-top: 1px solid var(--line); }
+.demo-sec { padding-top: 0; }
+.demo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px; margin-bottom: 16px; }
+.demo-head p { margin: 0; color: var(--fg-2); max-width: 62ch; }
+.bench { border: 1px solid rgba(191, 229, 230, 0.16); box-shadow: 0 30px 90px -30px rgba(198, 163, 255, 0.25) !important; }
+.hint { margin: 16px 0 0; font-size: 15px; color: var(--fg-2); max-width: 900px; }
+.hint b { color: var(--fg); }
+
+/* gesture cards with animated hands */
+.gcards { list-style: none; margin: 28px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 14px; }
+.gcards li { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px 16px; display: grid; gap: 4px; align-content: start; transition: border-color 0.2s, transform 0.2s; }
+.gcards li:hover { border-color: rgba(191, 229, 230, 0.4); transform: translateY(-2px); }
+.gcards canvas { width: 100%; height: 124px; display: block; margin-bottom: 6px; border-radius: 10px; background: radial-gradient(120% 90% at 50% 0%, #19202b, #0b0e14 75%); }
+.gcards p { margin: 0; font-size: 15px; line-height: 1.45; }
+.gcards .how { color: var(--fg-2); font-size: 14px; }
+
+/* two columns */
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: start; }
+.keys { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.keys th { text-align: left; font-weight: 700; color: var(--fg-2); padding: 0 0 10px; border-bottom: 1px solid rgba(191, 229, 230, 0.4); }
+.keys td { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.keys td:last-child, .keys th:last-child { text-align: right; }
+.keys td:last-child { color: var(--aqua); }
+details { margin-top: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+details summary { cursor: pointer; padding: 14px 18px; font-weight: 700; }
+details > div { padding: 0 18px 18px; }
+details ol, details ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.code { margin: 12px 0; padding: 14px 16px; border-radius: 10px; background: #05070a; border: 1px solid var(--line); color: var(--aqua); font: 400 13.5px/1.7 var(--font-mono); overflow-x: auto; }
+
+/* people and notes */
+.team { list-style: none; margin: 18px 0 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.team li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.team b { font-family: var(--font-head); font-weight: 700; color: var(--aqua); }
+.team span { color: var(--fg-2); }
+.rough { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.rough li::marker { color: var(--glow); }
+.callout { margin-top: 22px; padding: 16px 18px; border: 1px solid rgba(198, 163, 255, 0.35); background: rgba(143, 116, 255, 0.08); border-radius: 12px; }
+.callout p:last-child { margin: 0; }
+
+/* download */
+.get { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.steps li::marker { color: var(--aqua); font-weight: 700; }
+.steps b { display: block; }
+.steps span { color: var(--fg-2); }
+
+footer { position: relative; z-index: 1; border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: 15px; color: var(--fg-2); }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
 
 /* demo bench: the dark device */
 .bench { --rim: #262c36; --haze: #9aa8aa; --mist: #eef3f3; --dusk: #141820; --dusk-2: #1c2230; --tip: #f8f4ff; --glow: #c6a3ff; --ok: #9be8b5; --warn: #ffd08a;
@@ -231,214 +261,78 @@ section { padding-block: clamp(56px, 8vw, 120px); }
 .switch { display: inline-flex; align-items: center; gap: 8px; color: var(--haze); font-size: 14px; cursor: pointer; }
 .switch input { accent-color: var(--aqua); width: 16px; height: 16px; }
 
-/* tips under the demo */
-.tips { margin-top: calc(-1 * clamp(24px, 4vw, 64px)); padding-bottom: clamp(24px, 3vw, 40px); }
-.tips h2 { margin: 0 0 16px; color: var(--ink-2); }
-.tips ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); counter-reset: tip; }
-.tips li { padding: 18px 20px 4px 0; display: grid; gap: 6px; align-content: start; }
-.tips li + li { padding-left: 20px; border-left: 1px solid var(--line); }
-.tips li::before { counter-increment: tip; content: "0" counter(tip); font: 600 12px/1 var(--font-mono); color: var(--violet); }
-.tips b { font-size: 17px; }
-.tips span { color: var(--ink-2); font-size: 15px; }
-@media (max-width: 860px) { .tips ol { grid-template-columns: 1fr 1fr; } .tips li:nth-child(3) { padding-left: 0; border-left: 0; } }
-@media (max-width: 600px) { .tips ol { grid-template-columns: 1fr; } .tips li + li { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); } }
-.tips.next { margin-top: clamp(32px, 4vw, 56px); padding-bottom: 0; }
-
-/* gesture index: an editorial list */
-.glist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); counter-reset: g; }
-.glist li { display: grid; grid-template-columns: 64px minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 28px; align-items: baseline; padding: 20px 0 22px; border-bottom: 1px solid var(--line); transition: background 0.2s, padding 0.2s; }
-.glist li::before { counter-increment: g; content: counter(g, decimal-leading-zero); font: 600 12px/1 var(--font-mono); letter-spacing: 0.1em; color: var(--ink-2); }
-.glist li:hover { background: var(--aqua); padding-inline: 14px; }
-.glist h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 3.6vw, 52px); line-height: 0.9; text-transform: uppercase; }
-.glist .do { margin: 0; color: var(--ink-2); }
-.glist .does { margin: 0; font-family: var(--font-serif); font-style: italic; font-size: clamp(20px, 1.8vw, 25px); line-height: 1.2; }
-
-/* the TV section */
-.tv-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
-.keys { width: 100%; border-collapse: collapse; }
-.keys th { text-align: left; padding: 0 0 12px; border-bottom: 1px solid var(--ink); }
-.keys th:last-child, .keys td:last-child { text-align: right; }
-.keys td { padding: 14px 0; border-bottom: 1px solid rgba(15, 23, 24, 0.2); font-size: 16px; }
-.keys td:last-child { font: 600 13px/1 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
-.setup { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 16px; }
-.setup li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
-.setup li::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--ink); font: 600 13px/1 var(--font-mono); }
-.setup b { display: block; }
-.setup span { color: #34494b; }
-.note { margin: 24px 0 0; color: #34494b; font-size: 15px; max-width: 56ch; }
-
-/* what the desktop app adds */
-.fgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--ink); }
-.fgrid article { padding: 26px 28px 34px 0; border-bottom: 1px solid var(--line); }
-.fgrid article:not(:nth-child(3n + 1)) { padding-left: 28px; border-left: 1px solid var(--line); }
-.fgrid .label { color: var(--violet); margin: 0 0 18px; }
-.fgrid h3 { margin: 0 0 12px; font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 2.8vw, 40px); line-height: 0.92; text-transform: uppercase; }
-.fgrid p:last-child { margin: 0; color: var(--ink-2); max-width: 38ch; }
-
-/* how it works */
-.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 40px); counter-reset: step; }
-.steps li::before { counter-increment: step; content: "0" counter(step); display: block; font-family: var(--font-display); font-weight: 700; font-size: clamp(90px, 10vw, 150px); line-height: 0.8; color: transparent; -webkit-text-stroke: 1.5px var(--ink); margin-bottom: 18px; }
-.steps h3 { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 0.95; text-transform: uppercase; }
-.steps p { margin: 0; color: var(--ink-2); }
-.privacy { margin: clamp(32px, 4vw, 48px) 0 0; padding-top: 24px; border-top: 1px solid var(--line); font-family: var(--font-serif); font-style: italic; font-size: clamp(22px, 2.4vw, 32px); line-height: 1.2; max-width: 34ch; }
-
-/* install */
-.install { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
-.install ol { margin: 0; padding: 0; list-style: none; counter-reset: inst; border-top: 1px solid var(--ink); }
-.install ol li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--line); }
-.install ol li::before { counter-increment: inst; content: "0" counter(inst); font-family: var(--font-display); font-weight: 700; font-size: 48px; line-height: 0.85; }
-.install ol b { display: block; font-size: 18px; }
-.install ol span { color: var(--ink-2); }
-.get { padding: clamp(24px, 3vw, 36px); border-radius: 30px; background: var(--ink); color: var(--paper); display: grid; gap: 16px; justify-items: start; }
-.get h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(44px, 5vw, 72px); line-height: 0.86; text-transform: uppercase; }
-.get h3 .serif { color: var(--aqua); }
-.get p { margin: 0; color: #b9c4c5; }
-.get a:not(.pill) { color: var(--aqua); }
-.get .pill { background: var(--aqua); border-color: var(--aqua); color: var(--ink); }
-.get .pill:hover { background: var(--paper); border-color: var(--paper); }
-.install .os { margin: 0 0 14px; color: var(--ink-2); }
-.install.win { margin-top: clamp(40px, 6vw, 72px); }
-.win-notes { margin: 0; padding-left: 18px; color: #b9c4c5; display: grid; gap: 6px; }
-.code { margin: 0; width: 100%; padding: 16px 18px; border-radius: 16px; background: #050708; color: var(--aqua); font: 400 13.5px/1.7 var(--font-mono); overflow-x: auto; }
-.get code { font-family: var(--font-mono); font-size: 0.92em; color: var(--aqua); }
-
-footer { background: var(--aqua); padding-top: clamp(40px, 6vw, 72px); overflow: hidden; }
-.foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-.foot-row a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.wordmark { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 31vw; line-height: 0.8; letter-spacing: -0.02em; text-align: center; padding-top: 0.06em; }
 
 @media (max-width: 1080px) {
   .bench { grid-template-columns: 1fr; }
   .stage-col { position: static; }
-  .glist li { grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr); }
-  .glist .do { grid-column: 2; }
-  .glist .does { grid-column: 3; grid-row: 1 / span 2; }
 }
 @media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; }
-  .hero-mark { display: none; }
-  .hero-foot { grid-template-columns: 1fr; }
-  .cta { justify-content: flex-start; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stats div:nth-child(2) { border-right: 0; }
-  .stats div:nth-child(3) { padding-left: 0; border-top: 1px solid var(--line); }
-  .stats div:nth-child(4) { border-top: 1px solid var(--line); }
-  .tv-cols, .install { grid-template-columns: 1fr; }
-  .fgrid { grid-template-columns: 1fr 1fr; }
-  .fgrid article, .fgrid article:not(:nth-child(3n + 1)) { padding: 24px 20px 28px 0; border-left: 0; }
-  .fgrid article:nth-child(even) { padding-left: 20px; border-left: 1px solid var(--line); }
-  .steps { grid-template-columns: 1fr; }
+  .cols, .get { grid-template-columns: 1fr; }
+  .intro { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
   body { font-size: 16px; }
-  .sec-head { grid-template-columns: 1fr; }
-  .sec-head p { grid-column: 1; }
-  .sec-n { padding-top: 0; }
   .legend { grid-template-columns: 1fr; }
   .tabs { border-radius: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pad { padding: 34px 10px 10px; gap: 6px; }
   .target { padding: 12px 4px; font-size: 12px; }
   .toast { white-space: normal; }
-  .glist li { grid-template-columns: 1fr; gap: 6px; }
-  .glist li::before, .glist .do, .glist .does { grid-column: 1; grid-row: auto; }
-  .fgrid { grid-template-columns: 1fr; }
-  .fgrid article:nth-child(even) { padding-left: 0; border-left: 0; }
+  .team li { grid-template-columns: 1fr; gap: 2px; }
+  .gcards { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .mark-stroke, .mark-tip, .target.hit, .matched.flash, .ticker-track { animation: none; }
-  .toast, .glist li { transition: none; }
+  .target.hit, .matched.flash { animation: none; }
+  .toast, .gcards li { transition: none; }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#demo">Skip to the demo</a>
+<canvas id="drift" aria-hidden="true"></canvas>
+<div class="guide-label" id="guide-label" aria-hidden="true"></div>
 
-<div class="hero-band">
-  <header class="wrap top">
-    <a class="brand" href="#top" aria-label="Zephyr, top of page">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <rect x="4" y="4" width="92" height="92" rx="21" fill="#121b1e"/>
-        <path d="M17 77 L64 77 Q75 77 66.8 69.7 L27.2 34.3 Q19 27 30 27 L77 27" fill="none" stroke="#bfe5e6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="77" cy="27" r="9" fill="#f4fbfb"/>
-      </svg>
-      <span>Zephyr</span>
-    </a>
-    <nav aria-label="Sections">
-      <a href="#demo">Demo</a>
-      <a href="#gestures">Gestures</a>
-      <a href="#work">For work</a>
-      <a href="#tv">TV</a>
-      <a href="#install">Install</a>
-      <a href="https://github.com/Rohanb1836/Zephyr_SunHacks">GitHub</a>
-      <a class="pill solid" href="https://github.com/Rohanb1836/Zephyr_SunHacks/releases/latest/download/Zephyr.dmg">Download</a>
-    </nav>
-  </header>
+<div class="page">
+<header class="wrap top">
+  <a class="brand" href="#top" aria-label="Zephyr, top of page">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <rect x="4" y="4" width="92" height="92" rx="21" fill="#18232a"/>
+      <path d="M17 77 L64 77 Q75 77 66.8 69.7 L27.2 34.3 Q19 27 30 27 L77 27" fill="none" stroke="#bfe5e6" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="77" cy="27" r="9" fill="#f4fbfb"/>
+    </svg>
+    Zephyr
+  </a>
+  <nav aria-label="Sections">
+    <a href="#demo">Demo</a>
+    <a href="#gestures">Gestures</a>
+    <a href="#roku">TV</a>
+    <a href="#about">About</a>
+    <a href="https://github.com/Rohanb1836/Zephyr_SunHacks">GitHub</a>
+    <a class="btn" href="#download">Download</a>
+  </nav>
+</header>
 
-  <div class="wrap hero" id="top">
+<main id="top">
+  <div class="wrap intro">
     <div>
-      <p class="eyebrow label">(Hands-free control for Mac and Windows)</p>
-      <h1 class="display"><span>Point.</span><span>Pinch.</span><span>Swipe.</span><span class="serif">and twist.</span></h1>
-    </div>
-    <div class="hero-mark" aria-hidden="true">
-      <svg viewBox="0 0 100 100">
-        <defs>
-          <linearGradient id="markInk" gradientUnits="userSpaceOnUse" x1="17" y1="77" x2="77" y2="27">
-            <stop offset="0" stop-color="#3f8f93" stop-opacity="0.6"/>
-            <stop offset="0.55" stop-color="#7fc3c6"/>
-            <stop offset="1" stop-color="#bfe5e6"/>
-          </linearGradient>
-          <linearGradient id="markBody" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1a2428"/>
-            <stop offset="1" stop-color="#090c0f"/>
-          </linearGradient>
-          <filter id="tipGlow" x="-200%" y="-200%" width="500%" height="500%">
-            <feGaussianBlur stdDeviation="3.2" result="blur"/>
-            <feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <rect x="2" y="2" width="96" height="96" rx="22" fill="url(#markBody)"/>
-        <path class="mark-stroke" pathLength="1" d="M17 77 L64 77 Q75 77 66.8 69.7 L27.2 34.3 Q19 27 30 27 L77 27"/>
-        <circle class="mark-tip" cx="77" cy="27" r="7"/>
-      </svg>
-    </div>
-    <div class="hero-foot">
-      <p class="lede">Zephyr turns the webcam you already have into a controller for your Mac or Windows PC, and for the Roku TV across the room. Gestures change with the app in front, and you can teach it your own.</p>
-      <div class="cta">
-        <a class="pill solid" href="https://github.com/Rohanb1836/Zephyr_SunHacks/releases/latest/download/Zephyr.dmg">
+      <h1>Control your computer with <span class="glowtext">your hands.</span></h1>
+      <p class="lede">Zephyr watches your hands through the webcam you already have. Point to move the pointer, pinch to click, and make a fist and twist it to turn the volume up. It runs on Mac and Windows, and it can drive a Roku TV from across the room.</p>
+      <div class="actions">
+        <a class="btn" href="#demo">Try it below</a>
+        <a class="btn ghost" href="https://github.com/Rohanb1836/Zephyr_SunHacks/releases/latest/download/Zephyr.dmg">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>
           Download for Mac
         </a>
-        <a class="pill" href="#windows">Windows setup</a>
-        <a class="pill" href="#demo">Try it in your browser</a>
+        <span class="note">Free. Built in a weekend at SunHacks 2026.</span>
       </div>
-      <p class="fine label">Free · Mac app for Apple silicon · runs on Windows 10 and 11 · camera video stays on your computer</p>
     </div>
   </div>
-</div>
 
-<div class="ticker" aria-hidden="true">
-  <div class="ticker-track">
-    <ul><li>Point <em>to move</em></li><li>Pinch <em>to click</em></li><li>Swipe <em>to switch</em></li><li>Twist <em>to turn it up</em></li><li>Hold a palm <em>to search</em></li><li>Write <em>in the air</em></li><li>Drive <em>the TV</em></li><li>Work <em>with busy hands</em></li></ul>
-    <ul><li>Point <em>to move</em></li><li>Pinch <em>to click</em></li><li>Swipe <em>to switch</em></li><li>Twist <em>to turn it up</em></li><li>Hold a palm <em>to search</em></li><li>Write <em>in the air</em></li><li>Drive <em>the TV</em></li><li>Work <em>with busy hands</em></li></ul>
-  </div>
-</div>
-
-<main>
-  <div class="wrap stats" role="list">
-    <div role="listitem"><b>21</b><span>points tracked on each hand, every frame</span></div>
-    <div role="listitem"><b>10</b><span>gestures built in, plus any you record</span></div>
-    <div role="listitem"><b>0</b><span>frames of camera video leave your computer</span></div>
-    <div role="listitem"><b>1</b><span>webcam. Nothing else to buy or wear.</span></div>
-  </div>
-
-  <section id="demo" class="wrap" aria-labelledby="demo-title">
-    <div class="sec-head">
-      <span class="sec-n label">(01)</span>
-      <h2 id="demo-title" class="display">Try it in your browser</h2>
-      <p>The same hand tracking and gesture rules as the desktop app, running in this tab. Your video never leaves your device.</p>
+  <section id="demo" class="wrap demo-sec" aria-labelledby="demo-title">
+    <div class="demo-head">
+      <h2 id="demo-title">Try it here</h2>
+      <p>Press Start camera and hold a hand up. This is the same gesture code as the app, running in your browser. Your video stays on your device.</p>
     </div>
-
     <div class="bench">
       <div class="stage-col">
         <div class="stage-wrap" id="stage-wrap">
@@ -550,236 +444,399 @@ footer { background: var(--aqua); padding-top: clamp(40px, 6vw, 72px); overflow:
         </div>
       </div>
     </div>
+    <p class="hint"><b>If it isn't picking you up:</b> face a light (a bright window behind you blurs fast moves), sit about an arm's length back, and keep your hand between your chest and your face. Swipe with your whole arm and bring it back slowly. To arm it, raise both palms together; one palm on its own opens search.</p>
   </section>
-
-  <aside class="wrap tips" aria-labelledby="tips-title">
-    <h2 id="tips-title" class="label">For reliable gestures</h2>
-    <ol>
-      <li><b>Light on your face</b><span>Not a bright window behind you: the camera slows its shutter and fast swipes blur.</span></li>
-      <li><b>Sit 60–80 cm back</b><span>Gesture at chest to face height, where the camera sees your hands.</span></li>
-      <li><b>Swipe firmly</b><span>Move the arm sideways, hand facing the camera, fingers up. Come back slower.</span></li>
-      <li><b>Both palms together</b><span>One palm held up alone for a second opens Search first.</span></li>
-    </ol>
-  </aside>
 
   <section id="gestures" class="wrap" aria-labelledby="gestures-title">
-    <div class="sec-head">
-      <span class="sec-n label">(02)</span>
-      <h2 id="gestures-title" class="display">The gestures</h2>
-      <p>Ten built in. Each one is a shape and a movement the camera can't mistake for your hand at rest.</p>
+    <div class="prose">
+      <h2 id="gestures-title">The gestures</h2>
+      <p class="muted">There are ten built in. You can also teach Zephyr your own: hold any hand shape for three seconds and tie it to an app, a website, a keyboard shortcut, some text or a TV button.</p>
     </div>
-    <ol class="glist">
-      <li><h3>Point</h3><p class="do">Index finger up, the others curled.</p><p class="does">The pointer appears and follows your index knuckle.</p></li>
-      <li><h3>Pinch</h3><p class="do">Tap thumb and index together.</p><p class="does">A click, right where the pointer froze.</p></li>
-      <li><h3>Pinch &amp; write</h3><p class="do">In Word, or once search is open: pinch and move to draw, let go to end a stroke.</p><p class="does">AI reads it as text. Pinch the preview to accept, swipe to cancel.</p></li>
-      <li><h3>Two-finger swipe</h3><p class="do">Index and middle up, a quick move sideways.</p><p class="does">Next or previous: slide, track, tab.</p></li>
-      <li><h3>Open-hand swipe</h3><p class="do">The whole hand, a quick move sideways.</p><p class="does">Switches desktops, on a Mac or in Windows.</p></li>
-      <li><h3>Quick fist</h3><p class="do">Close your hand and open it, under a third of a second.</p><p class="does">Play or pause.</p></li>
-      <li><h3>Fist knob</h3><p class="do">Hold a fist for 0.4 seconds, then twist it.</p><p class="does">Right hand turns the volume, left hand the brightness.</p></li>
-      <li><h3>Palm held</h3><p class="do">An open palm to the camera, still, for 0.8 seconds.</p><p class="does">Opens Spotlight or Windows Search. Write what you're looking for.</p></li>
-      <li><h3>Both palms</h3><p class="do">Raise both hands together, for a second.</p><p class="does">Turns Zephyr on or pauses it, and locks it to you.</p></li>
-      <li><h3>Handshake</h3><p class="do">Shake hands with someone in view.</p><p class="does">Your guest gets swipes, play/pause and clicks until you raise both palms.</p></li>
+    <ol class="gcards">
+      <li><canvas data-hand="point" aria-hidden="true"></canvas><h3>Point</h3><p class="how">Index finger up, the rest curled.</p><p>The pointer shows up and follows your hand.</p></li>
+      <li><canvas data-hand="pinch" aria-hidden="true"></canvas><h3>Pinch</h3><p class="how">Tap your thumb and index together.</p><p>Click. The pointer freezes as you pinch, so it lands where you aimed.</p></li>
+      <li><canvas data-hand="write" aria-hidden="true"></canvas><h3>Pinch and write</h3><p class="how">Once search is open, or in Word: pinch and move.</p><p>AI reads your handwriting and types it.</p></li>
+      <li><canvas data-hand="two" aria-hidden="true"></canvas><h3>Two-finger swipe</h3><p class="how">Two fingers up, a quick move sideways.</p><p>Next or previous: a slide, a song, a browser tab.</p></li>
+      <li><canvas data-hand="swipe" aria-hidden="true"></canvas><h3>Open-hand swipe</h3><p class="how">Whole hand, a quick move sideways.</p><p>Switches desktops.</p></li>
+      <li><canvas data-hand="tap" aria-hidden="true"></canvas><h3>Quick fist</h3><p class="how">Close your hand and open it again, fast.</p><p>Play or pause.</p></li>
+      <li><canvas data-hand="knob" aria-hidden="true"></canvas><h3>Fist knob</h3><p class="how">Hold a fist for a moment, then twist it.</p><p>Right hand is volume, left hand is brightness.</p></li>
+      <li><canvas data-hand="palm" aria-hidden="true"></canvas><h3>Palm held</h3><p class="how">Open palm, held still for about a second.</p><p>Opens Spotlight or Windows Search.</p></li>
+      <li><canvas data-hand="both" aria-hidden="true"></canvas><h3>Both palms</h3><p class="how">Raise both hands together.</p><p>Turns Zephyr on or off and locks it to you, so other people's hands are ignored.</p></li>
+      <li><canvas data-hand="shake" aria-hidden="true"></canvas><h3>Handshake</h3><p class="how">Shake hands with someone in view.</p><p>They get control until you raise both palms again.</p></li>
     </ol>
   </section>
 
-  <section id="work" class="wrap" aria-labelledby="work-title">
-    <div class="sec-head">
-      <span class="sec-n label">(03)</span>
-      <h2 id="work-title" class="display">Built for work <span class="serif">where a mouse doesn't fit</span></h2>
-      <p>More work happens on screens every year, but not every worker can sit at a desk with a free hand on a mouse. Zephyr lets people run a computer with the hands they are already working with.</p>
-    </div>
-    <div class="fgrid">
-      <article>
-        <p class="label">Kitchens</p>
-        <h3>Floury hands</h3>
-        <p>Scroll a recipe, start a timer and skip a track without touching the laptop.</p>
-      </article>
-      <article>
-        <p class="label">Labs and clinics</p>
-        <h3>Gloved, sterile hands</h3>
-        <p>Move through protocols, records and imaging while gloves stay on and clean.</p>
-      </article>
-      <article>
-        <p class="label">Shop floors and garages</p>
-        <h3>Greasy hands</h3>
-        <p>Page through manuals, parts lists and videos from where the work is.</p>
-      </article>
-      <article>
-        <p class="label">Classrooms and meetings</p>
-        <h3>Across the room</h3>
-        <p>Teachers and trainers run slides and media while they move, and hand control to a colleague with a handshake.</p>
-      </article>
-      <article>
-        <p class="label">Accessibility</p>
-        <h3>Big gestures, not fine motion</h3>
-        <p>People with limited hand mobility, RSI or tremors use large, forgiving gestures instead of precise mouse moves, and can record shapes that suit their own hands.</p>
-      </article>
-      <article>
-        <p class="label">No cost barrier</p>
-        <h3>Any webcam</h3>
-        <p>Free, on the Mac or Windows computer people already have. Nothing to buy, wear or calibrate.</p>
-      </article>
-    </div>
-    <div class="tips next">
-      <h2 class="label">Next: every screen that already has a camera</h2>
-      <ol>
-        <li><b>Smart displays</b><span>Echo Show and Nest Hub style screens, run from across the kitchen or living room.</span></li>
-        <li><b>Home hubs</b><span>Wall and counter home panels: lights, music and cameras without a tap.</span></li>
-        <li><b>Smart fridges</b><span>Screens like Samsung Family Hub: recipes, timers and lists with messy hands.</span></li>
-        <li><b>Office devices</b><span>Meeting-room video bars, kiosks and shared screens that already ship with a camera.</span></li>
-      </ol>
+  <section id="roku" class="wrap" aria-labelledby="tv-title">
+    <div class="cols">
+      <div>
+        <h2 id="tv-title">It works on a Roku TV too</h2>
+        <p class="muted">Turn on TV mode from the menu bar (the tray on Windows) and the same gestures drive a Roku over your Wi-Fi. Point to move around the home screen, pinch to open things, and twist your fist for volume. You can even write a search in the air instead of typing it letter by letter with the arrows. The Roku TV tab in the demo above shows how it maps.</p>
+        <details>
+          <summary>Setting it up</summary>
+          <div>
+            <ol>
+              <li>Put the TV and your computer on the same Wi-Fi. Campus and guest Wi-Fi usually keep devices apart, so a phone hotspot works better there.</li>
+              <li>On the TV, go to Settings › System › Advanced system settings › Control by mobile apps, and set Network access to Enabled.</li>
+              <li>From the Zephyr icon, pick Roku TV › Find TV on this Wi-Fi, then Control the TV.</li>
+            </ol>
+            <p class="muted" style="margin:12px 0 0">We tested on a Hisense R6. No TV around? The Zephyr icon can open a TV simulator in your browser.</p>
+          </div>
+        </details>
+      </div>
+      <table class="keys">
+        <thead><tr><th scope="col">Gesture</th><th scope="col">On the TV</th></tr></thead>
+        <tbody>
+          <tr><td>Point and move</td><td>Arrow keys</td></tr>
+          <tr><td>Pinch</td><td>OK</td></tr>
+          <tr><td>Quick fist</td><td>Play / Pause</td></tr>
+          <tr><td>Two-finger swipe</td><td>Forward / Rewind</td></tr>
+          <tr><td>Open-hand swipe</td><td>Back / Home</td></tr>
+          <tr><td>Fist knob</td><td>Volume</td></tr>
+          <tr><td>Palm held, then write</td><td>Search</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <section id="tv" class="band" aria-labelledby="tv-title">
-    <div class="wrap">
-      <div class="sec-head">
-        <span class="sec-n label">(04)</span>
-        <h2 id="tv-title" class="display">And the TV <span class="serif">across the room</span></h2>
-        <p>Turn on TV mode from the menu bar (the tray on Windows) and the same gestures drive a Roku TV over your Wi-Fi: the home screen, apps, playback, volume, even typing into search. It talks to the TV the way Roku's own phone app does.</p>
+  <section id="about" class="wrap" aria-labelledby="about-title">
+    <div class="cols">
+      <div>
+        <h2 id="about-title">Who made this</h2>
+        <p>Zephyr was our SunHacks 2026 project at ASU. We wanted to see how far a normal laptop webcam could go as a controller: for when your hands are messy or the screen is across the room, and for people who find a mouse hard to use.</p>
+        <ul class="team">
+          <li><b>Aadharsh</b><span>The gesture engine and the owner lock</span></li>
+          <li><b>Rohan</b><span>What each gesture does in each app, and the Mac release</span></li>
+          <li><b>Ryan</b><span>The Windows version</span></li>
+          <li><b>Swayam</b><span>The overlay, custom gestures and this site</span></li>
+        </ul>
+        <h2 style="margin-top:40px">How it works</h2>
+        <p>Google's MediaPipe finds 21 points on each hand, every frame, on your own computer. Our code turns the angles of your fingers into a pose (open palm, fist, point, two fingers) and the way your palm moves into swipes, holds and the knob. Then it checks which app is in front and does the right thing there, so a swipe is the next slide in PowerPoint and the next song in Spotify.</p>
+        <p>The hard part was the hand you didn't mean to use. We ran our rules over more than 100,000 hand photos from the HaGRID dataset so a hand hanging by your side or resting on your chin doesn't set anything off.</p>
+        <p class="muted">Camera video never leaves your computer. Air writing sends only a picture of the strokes you drew, so they can be read as text.</p>
       </div>
-      <div class="tv-cols">
-        <table class="keys">
-          <thead><tr><th class="label" scope="col">Gesture</th><th class="label" scope="col">On the TV</th></tr></thead>
-          <tbody>
-            <tr><td>Point and move your hand</td><td>Arrow keys</td></tr>
-            <tr><td>Pinch</td><td>OK</td></tr>
-            <tr><td>Quick fist</td><td>Play / Pause</td></tr>
-            <tr><td>Two-finger swipe left / right</td><td>Forward / Rewind</td></tr>
-            <tr><td>Open-hand swipe left / right</td><td>Back / Home</td></tr>
-            <tr><td>Fist knob</td><td>Volume</td></tr>
-            <tr><td>Palm held, then write in the air</td><td>Typed into search</td></tr>
-            <tr><td>Your own gesture</td><td>Any key or app</td></tr>
-          </tbody>
-        </table>
-        <div>
-          <ol class="setup">
-            <li><div><b>Put the TV and the computer on the same Wi-Fi.</b><span>Guest and campus Wi-Fi keep devices apart, so a phone hotspot works best there.</span></div></li>
-            <li><div><b>Let apps control the TV.</b><span>On the TV: Settings › System › Advanced system settings › Control by mobile apps › Network access: Enabled.</span></div></li>
-            <li><div><b>Find it from the Zephyr icon.</b><span>In the menu bar or the Windows tray: Roku TV › Find TV on this Wi-Fi, then Control the TV.</span></div></li>
-          </ol>
-          <p class="note">Works with Roku TVs, like the Hisense R6 we demo on. No TV handy? The Zephyr icon can start a TV simulator in your browser that answers the same way.</p>
+      <div>
+        <h2>What still needs work</h2>
+        <ul class="rough">
+          <li>Two fast swipes in a row can come out as one. Leave a beat between them.</li>
+          <li>It needs decent light. In a dim room or with a window behind you, quick moves blur.</li>
+          <li>Holding your arm up gets tiring after a while. We want gestures that work with your elbow on the desk.</li>
+          <li>The Mac app isn't notarized yet, so macOS asks you to allow it the first time.</li>
+          <li>On Windows you run it from the source code for now.</li>
+          <li>Air writing needs an internet connection.</li>
+        </ul>
+        <div class="callout">
+          <p><b>Where we want to take it.</b> Off the laptop: a phone or a small box by the TV that watches the room, so you can point at a lamp or the TV and control it. And a mode built around people who can't easily use a mouse.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="features" class="wrap" aria-labelledby="features-title">
-    <div class="sec-head">
-      <span class="sec-n label">(05)</span>
-      <h2 id="features-title" class="display">What the desktop app adds</h2>
-      <p>The browser can show the hand tracking. On your Mac or PC, Zephyr also runs the actions, knows who is in front of the camera and reads what you write.</p>
-    </div>
-    <div class="fgrid">
-      <article>
-        <p class="label">Both palms · 1 second</p>
-        <h3>Owner lock</h3>
-        <p>Raise both palms to arm Zephyr. It follows the person who armed it, ignores anyone else's hands, and pauses when you look away from the screen.</p>
-      </article>
-      <article>
-        <p class="label">Handshake</p>
-        <h3>Share control</h3>
-        <p>Shake hands with someone to hand over swipes, play/pause and clicks. Both palms takes control back.</p>
-      </article>
-      <article>
-        <p class="label">Two-finger swipe</p>
-        <h3>Gestures that fit the app</h3>
-        <p>The same swipe is the next slide in PowerPoint, the next track in Spotify and the next tab in Chrome.</p>
-      </article>
-      <article>
-        <p class="label">Any hand shape · 3 seconds</p>
-        <h3>Your own gestures</h3>
-        <p>Record a shape and bind it to a website, an app, a shortcut, text or a TV action. Optional cloud sync brings them to your other computers.</p>
-      </article>
-      <article>
-        <p class="label">Palm held · pinch and hold</p>
-        <h3>Air writing</h3>
-        <p>Hold up a palm to search, or write in Word: pinch and draw the words in the air, and AI reads your handwriting.</p>
-      </article>
-      <article>
-        <p class="label">Point and pinch</p>
-        <h3>A pointer that holds still</h3>
-        <p>The pointer follows your index knuckle and freezes as your fingers close, so the click lands where you aimed.</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="wrap" aria-labelledby="how-title">
-    <div class="sec-head">
-      <span class="sec-n label">(06)</span>
-      <h2 id="how-title" class="display">How it works</h2>
-    </div>
-    <ol class="steps">
-      <li><h3>Your webcam</h3><p>MediaPipe finds 21 points on each hand, on your computer, every frame.</p></li>
-      <li><h3>Points become a gesture</h3><p>Finger angles decide the pose: open palm, fist, point or two fingers. The palm's path over time makes swipes, holds and the knob.</p></li>
-      <li><h3>The app in front decides</h3><p>Zephyr checks which app is in front, or the TV, and runs that action, or the one you recorded.</p></li>
-    </ol>
-    <p class="privacy">Camera video never leaves your computer. Air writing sends only the strokes you draw, so they can be read as text.</p>
-  </section>
-
-  <section id="install" class="wrap" aria-labelledby="install-title">
-    <div class="sec-head">
-      <span class="sec-n label">(07)</span>
-      <h2 id="install-title" class="display">Install</h2>
-      <p>A download for Mac. On Windows, Zephyr runs from the source in a few commands.</p>
-    </div>
-    <div class="install">
+  <section id="download" class="wrap" aria-labelledby="download-title">
+    <h2 id="download-title">Download</h2>
+    <div class="get">
       <div>
-        <p class="label os">On a Mac</p>
-        <ol>
-          <li><div><b>Download Zephyr.dmg and open it.</b><span>Drag Zephyr into Applications, then open it from there.</span></div></li>
-          <li><div><b>Allow it the first time.</b><span>Zephyr isn't notarized yet, so macOS blocks the first launch. Open System Settings › Privacy &amp; Security, click Open Anyway next to Zephyr and enter your password.</span></div></li>
-          <li><div><b>Grant the camera and Accessibility.</b><span>Allow the camera, then turn on Zephyr under Accessibility so it can move the pointer and press keys.</span></div></li>
-          <li><div><b>Raise both palms.</b><span>Zephyr lives in the menu bar. Arm it with both palms and start pointing.</span></div></li>
+        <p class="muted">For Apple silicon Macs (M1 or later).</p>
+        <ol class="steps">
+          <li><b>Download Zephyr.dmg and drag it into Applications.</b></li>
+          <li><b>Allow it the first time.</b><span>macOS blocks the first launch. Go to System Settings › Privacy &amp; Security and click Open Anyway.</span></li>
+          <li><b>Allow the camera and Accessibility.</b><span>Accessibility is what lets it move the pointer and press keys.</span></li>
+          <li><b>Raise both palms to start.</b><span>Zephyr lives in the menu bar.</span></li>
         </ol>
+        <div class="actions"><a class="btn" href="https://github.com/Rohanb1836/Zephyr_SunHacks/releases/latest/download/Zephyr.dmg">Download for Mac</a></div>
       </div>
-      <div class="get">
-        <h3>Get <span class="serif">Zephyr</span></h3>
-        <a class="pill solid" href="https://github.com/Rohanb1836/Zephyr_SunHacks/releases/latest/download/Zephyr.dmg">Download for Mac</a>
-        <p>For Apple silicon Macs (M1 or later) with a webcam.</p>
-        <p>Prefer to build it yourself? The source and build steps are <a href="https://github.com/Rohanb1836/Zephyr_SunHacks">on GitHub</a>.</p>
-      </div>
-    </div>
-    <div class="install win" id="windows">
       <div>
-        <p class="label os">On Windows 10 or 11</p>
-        <ol>
-          <li><div><b>Install Python 3.11 or 3.12 and get the source.</b><span>Download the code from <a href="https://github.com/Rohanb1836/Zephyr_SunHacks">GitHub</a> (Code › Download ZIP) and unzip it, or clone it.</span></div></li>
-          <li><div><b>Set it up once, in PowerShell.</b><span>Open PowerShell in the Zephyr folder and run the commands on the right.</span></div></li>
-          <li><div><b>Allow the camera.</b><span>Settings › Privacy &amp; security › Camera › Let desktop apps access your camera. No other permissions are needed.</span></div></li>
-          <li><div><b>Raise both palms.</b><span>Zephyr sits in the tray. Arm it with both palms and start pointing.</span></div></li>
-        </ol>
-      </div>
-      <div class="get win-card">
-        <h3>Run it <span class="serif">on Windows</span></h3>
-<pre class="code" aria-label="PowerShell commands"><code>py -3.11 -m venv .venv
+        <p class="muted">On Windows 10 or 11, run it from the source.</p>
+        <details>
+          <summary>Windows setup</summary>
+          <div>
+            <p>Install Python 3.11 or 3.12, download the code from <a href="https://github.com/Rohanb1836/Zephyr_SunHacks">GitHub</a>, open PowerShell in that folder and run:</p>
+<pre class="code"><code>py -3.11 -m venv .venv
 .venv\Scripts\activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python tools/get_models.py
 python run.py</code></pre>
-        <p>Next time, just activate and <code>python run.py</code>.</p>
-        <p>Windows runs a copy of the engine tuned on laptop webcams:</p>
-        <ul class="win-notes">
-          <li>Pinch twice quickly for a right click, in any app.</li>
-          <li>A click counts if you let go within about a second.</li>
-          <li>Play/pause takes a fist held up to two seconds, then opened.</li>
-          <li>Search needs the palm flat to the camera.</li>
-          <li>The knob starts after a 15° twist, and the hand's side is judged by your body.</li>
-          <li>Open-hand swipes move between virtual desktops (make them in Task View, Win+Tab).</li>
-        </ul>
+            <p>Let desktop apps use the camera (Settings › Privacy &amp; security › Camera). Next time, just activate and run <code>python run.py</code>.</p>
+            <p class="muted" style="margin:0">The Windows version is tuned for laptop webcams, so a few things differ: pinch twice for a right click, play/pause is a fist held and then opened, and open-hand swipes move between the desktops you make in Task View.</p>
+          </div>
+        </details>
       </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap foot-row">
-    <span>Built at SunHacks 2026, Arizona State University, by Aadharsh, Rohan, Ryan and Swayam.</span>
-    <a href="https://github.com/Rohanb1836/Zephyr_SunHacks">Source on GitHub</a>
+  <div class="wrap">
+    <span>Made at SunHacks 2026 by Aadharsh, Rohan, Ryan and Swayam.</span>
+    <a href="https://github.com/Rohanb1836/Zephyr_SunHacks">Code on GitHub</a>
   </div>
-  <p class="wordmark" aria-hidden="true">Zephyr</p>
 </footer>
+</div>
+
+<script>
+// hands everywhere: the hero hand, the gesture cards and the ones drifting behind the page.
+// They use the same 21 points the tracker sees, posed by hand and acted out over a phase from 0 to 1.
+{
+  const BASE = [[1030,720],[955,680],[898,615],[862,552],[835,500],[955,470],[935,375],[923,315],[914,262],[1015,455],[1012,352],[1010,286],[1008,230],[1072,468],[1086,375],[1094,318],[1101,268],[1123,505],[1152,440],[1170,398],[1186,357]]
+    .map(([x, y]) => ({ x: (x - 1030) / 265, y: (y - 720) / 265 }));
+  const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+  const TIPS = [4, 8, 12, 16, 20];
+  const CHAINS = [[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  const seg = (t, a, b) => clamp((t - a) / (b - a));
+  const bump = (t, a, b) => { const k = seg(t, a, b); return Math.sin(k * Math.PI); };
+  const mix = (A, B, k) => A.map((v, i) => lerp(v, B[i], k));
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // curl per finger [thumb, index, middle, ring, pinky], 0 straight to 1 closed; pinch pulls the thumb to the index tip
+  function pose(curl, pinch = 0) {
+    const P = BASE.map((p) => ({ ...p }));
+    CHAINS.forEach((ch, f) => {
+      const c = curl[f + 1];
+      const [m, a, b, tip] = ch.map((i) => BASE[i]);
+      const d = { x: a.x - m.x, y: a.y - m.y }, n = Math.hypot(d.x, d.y);
+      d.x /= n; d.y /= n;
+      const L = [Math.hypot(a.x - m.x, a.y - m.y), Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(tip.x - b.x, tip.y - b.y)];
+      const th = [75, 150, 205].map((v) => (v * c * Math.PI) / 180);
+      let px = m.x, py = m.y;
+      for (let k = 0; k < 3; k++) { px += d.x * L[k] * Math.cos(th[k]); py += d.y * L[k] * Math.cos(th[k]); P[ch[k + 1]] = { x: px, y: py }; }
+    });
+    const ct = curl[0];
+    const T = { x: lerp(BASE[5].x, BASE[9].x, 0.45), y: lerp(BASE[5].y, BASE[9].y, 0.45) + 0.28 };
+    P[4] = { x: lerp(P[4].x, T.x, ct), y: lerp(P[4].y, T.y, ct) };
+    P[3] = { x: lerp(P[3].x, lerp(P[2].x, T.x, 0.55), ct), y: lerp(P[3].y, lerp(P[2].y, T.y, 0.55), ct) };
+    if (pinch > 0) {
+      const tgt = { x: P[8].x + 0.03, y: P[8].y + 0.04 };
+      P[4] = { x: lerp(P[4].x, tgt.x, pinch), y: lerp(P[4].y, tgt.y, pinch) };
+      P[3] = { x: lerp(P[3].x, lerp(P[2].x, tgt.x, 0.6), pinch), y: lerp(P[3].y, lerp(P[2].y, tgt.y, 0.6), pinch) };
+    }
+    return P;
+  }
+  const OPEN = [0, 0, 0, 0, 0], FIST = [1, 1, 1, 1, 1], POINT = [0.85, 0, 1, 1, 1], TWO = [0.85, 0, 0, 1, 1], PINCH = [0, 0.25, 0.55, 0.65, 0.7], GRIP = [0.1, 0.3, 0.35, 0.4, 0.45];
+
+  // a swipe: quick out, slow back, a rest
+  const swipeX = (t) => (t < 0.28 ? lerp(0.45, -0.45, ease(seg(t, 0, 0.28))) : lerp(-0.45, 0.45, ease(seg(t, 0.38, 0.95))));
+  // each gesture, at phase t: pose, pinch, offset (in hand sizes), rotation and an extra mark
+  const G = {
+    point: (t) => ({ curl: POINT, dx: Math.cos(t * Math.PI * 2) * 0.32, dy: Math.sin(t * Math.PI * 4) * 0.12 }),
+    pinch: (t) => ({ curl: PINCH, pinch: 0.15 + 0.85 * bump(t, 0.25, 0.75), dy: 0.04 * bump(t, 0.25, 0.75) }),
+    write: (t) => ({ curl: PINCH, pinch: 1, dx: lerp(-0.42, 0.42, t), dy: -Math.abs(Math.sin(t * Math.PI * 3)) * 0.22, mark: "trail" }),
+    two: (t) => ({ curl: TWO, dx: swipeX(t) }),
+    swipe: (t) => ({ curl: OPEN, dx: swipeX(t) }),
+    tap: (t) => ({ curl: mix(OPEN, FIST, bump(t, 0.3, 0.62)) }),
+    knob: (t) => ({ curl: FIST, rot: Math.sin(t * Math.PI * 2) * 34, mark: "knob" }),
+    palm: (t) => ({ curl: OPEN, ring: seg(t, 0.05, 0.8), mark: "ring" }),
+  };
+  const LABELS = {
+    point: ["point", "move the pointer"], pinch: ["pinch", "click"], two: ["two-finger swipe", "next slide"],
+    knob: ["fist knob", "volume"], tap: ["quick fist", "play / pause"], palm: ["palm held", "search"],
+    write: ["pinch and write", "type in the air"], swipe: ["open-hand swipe", "switch desktop"],
+  };
+
+  function drawHand(cx, P, size, alpha = 1) {
+    cx.save();
+    cx.globalAlpha = alpha;
+    cx.lineCap = "round"; cx.lineJoin = "round";
+    cx.strokeStyle = "rgba(191, 229, 230, 0.85)";
+    cx.lineWidth = Math.max(1.3, size * 0.028);
+    cx.beginPath();
+    for (const [a, b] of BONES) { cx.moveTo(P[a].x, P[a].y); cx.lineTo(P[b].x, P[b].y); }
+    cx.stroke();
+    P.forEach((p, i) => {
+      const tip = TIPS.includes(i);
+      if (tip) { cx.shadowColor = "rgba(198, 163, 255, 0.95)"; cx.shadowBlur = size * 0.12; cx.fillStyle = "#f8f4ff"; }
+      else { cx.shadowBlur = 0; cx.fillStyle = "#e8eff0"; }
+      cx.beginPath(); cx.arc(p.x, p.y, size * (tip ? 0.048 : 0.028), 0, Math.PI * 2); cx.fill();
+    });
+    cx.restore();
+  }
+  function place(P, x, y, size, rot = 0, left = false) {
+    const r = (rot * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+    // turn about the middle knuckle so a twisting fist stays in place
+    const o = P[9];
+    return P.map((p) => {
+      const px = (left ? -(p.x - o.x) : p.x - o.x) * size, py = (p.y - o.y) * size;
+      return { x: x + px * c - py * s, y: y + px * s + py * c };
+    });
+  }
+  // a gesture at phase t, its middle knuckle at (x, y)
+  function act(cx, name, t, x, y, size, alpha = 1, left = false, baseRot = 0) {
+    const f = G[name](t);
+    const P = place(pose(f.curl, f.pinch || 0), x + (f.dx || 0) * size, y + (f.dy || 0) * size, size, baseRot + (f.rot || 0), left);
+    cx.save(); cx.globalAlpha = alpha;
+    cx.strokeStyle = "#bfe5e6"; cx.fillStyle = "#bfe5e6"; cx.lineCap = "round"; cx.lineWidth = Math.max(1.5, size * 0.03);
+    if (f.mark === "trail") {
+      cx.strokeStyle = "rgba(198, 163, 255, 0.9)"; cx.shadowColor = "rgba(198, 163, 255, 0.8)"; cx.shadowBlur = size * 0.1;
+      cx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const u = (t * i) / 24, g = G.write(u);
+        const Q = place(pose(g.curl, 1), x + g.dx * size, y + g.dy * size, size, baseRot, left);
+        i ? cx.lineTo(Q[8].x, Q[8].y) : cx.moveTo(Q[8].x, Q[8].y);
+      }
+      cx.stroke();
+    } else if (f.mark === "ring") {
+      const r = size * 0.5;
+      cx.globalAlpha = alpha * 0.2; cx.beginPath(); cx.arc(x, y + size * 0.35, r, 0, Math.PI * 2); cx.stroke();
+      cx.globalAlpha = alpha; cx.beginPath(); cx.arc(x, y + size * 0.35, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f.ring); cx.stroke();
+    } else if (f.mark === "knob") {
+      const r = size * 0.95, a0 = -Math.PI / 2 + ((f.rot || 0) * Math.PI) / 180;
+      cx.globalAlpha = alpha * 0.25; cx.beginPath(); cx.arc(x, y + size * 0.3, r, Math.PI * 1.1, Math.PI * 1.9); cx.stroke();
+      cx.globalAlpha = alpha; cx.beginPath(); cx.arc(x + r * Math.cos(a0), y + size * 0.3 + r * Math.sin(a0), size * 0.07, 0, Math.PI * 2); cx.fill();
+    }
+    cx.restore();
+    drawHand(cx, P, size, alpha);
+  }
+
+  function fit(cv) {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const cx = cv.getContext("2d");
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, r.width, r.height);
+    return [cx, r.width, r.height];
+  }
+
+  // ---- the gesture cards: each card acts out its own gesture while it is on screen ----
+  const CARD = {
+    point: (cx, w, h, s, t) => act(cx, "point", t, w / 2, h * 0.5, s),
+    pinch: (cx, w, h, s, t) => act(cx, "pinch", t, w / 2, h * 0.5, s * 1.05),
+    write: (cx, w, h, s, t) => act(cx, "write", t, w / 2, h * 0.52, s),
+    two: (cx, w, h, s, t) => act(cx, "two", t, w / 2, h * 0.5, s),
+    swipe: (cx, w, h, s, t) => act(cx, "swipe", t, w / 2, h * 0.5, s * 0.95),
+    tap: (cx, w, h, s, t) => act(cx, "tap", t, w / 2, h * 0.52, s * 1.05),
+    knob: (cx, w, h, s, t) => act(cx, "knob", t, w / 2, h * 0.55, s * 1.2),
+    palm: (cx, w, h, s, t) => act(cx, "palm", t, w / 2, h * 0.5, s),
+    both: (cx, w, h, s, t) => {
+      const up = -0.18 * ease(seg(t, 0, 0.3)) + 0.18 * ease(seg(t, 0.85, 1));
+      const k = s * 0.85;
+      act(cx, "palm", seg(t, 0.25, 0.85), w / 2 - k * 1.05, h * 0.55 + up * k, k, 1, true);
+      act(cx, "palm", seg(t, 0.25, 0.85), w / 2 + k * 1.05, h * 0.55 + up * k, k);
+    },
+    shake: (cx, w, h, s, t) => {
+      const k = Math.min(s * 0.85, (w / 2 - 12) / 1.9);
+      const meet = ease(seg(t, 0, 0.3)) - ease(seg(t, 0.82, 1));
+      const bob = Math.sin(seg(t, 0.3, 0.82) * Math.PI * 4) * k * 0.18;
+      const gap = lerp(k * 1.9, k * 0.95, meet);
+      const L = place(pose(GRIP), w / 2 - gap, h / 2 + 6 + bob, k, 90, true);
+      const R = place(pose(GRIP), w / 2 + gap, h / 2 - 6 + bob, k, -90);
+      drawHand(cx, L, k); drawHand(cx, R, k);
+    },
+  };
+  const cards = [...document.querySelectorAll("canvas[data-hand]")];
+  const seen = new Set();
+  const io = "IntersectionObserver" in window
+    ? new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target); }, { rootMargin: "60px" })
+    : null;
+  cards.forEach((cv, i) => { cv.dataset.off = String((i * 0.37) % 1); io ? io.observe(cv) : seen.add(cv); });
+  function drawCard(cv, now) {
+    const [cx, w, h] = fit(cv);
+    const s = (h - 14) / 2.1;
+    const t = reduce ? 0.55 : (now / 2600 + Number(cv.dataset.off)) % 1;
+    (CARD[cv.dataset.hand] || (() => {}))(cx, w, h, s, t);
+  }
+
+  // ---- the hero hand: runs through the gestures, with a caption ----
+  const hero = document.getElementById("hero-hand"), heroLabel = document.getElementById("hero-label");
+  const ORDER = ["point", "pinch", "two", "knob", "tap", "palm", "write", "swipe"];
+  const HERO_MS = 2600;
+  let heroName = "";
+  function drawHero(now) {
+    if (!hero) return;
+    const [cx, w, h] = fit(hero);
+    const n = reduce ? 3 : Math.floor(now / HERO_MS) % ORDER.length, name = ORDER[n];
+    const t = reduce ? 0.55 : (now % HERO_MS) / HERO_MS;
+    const size = Math.min(h / 2.6, w / 2.6);
+    // fade between gestures
+    const a = reduce ? 1 : Math.min(seg(t, 0, 0.08), 1 - seg(t, 0.92, 1));
+    act(cx, name, t, w / 2, h * 0.5, size, a);
+    if (name !== heroName) {
+      heroName = name;
+      heroLabel.innerHTML = `<b>${LABELS[name][0]}</b> · ${LABELS[name][1]}`;
+    }
+  }
+
+  // ---- one hand in the margin that follows you down the page and does the gesture for the section you're reading ----
+  const drift = document.getElementById("drift"), guideLabel = document.getElementById("guide-label");
+  const STOPS = [
+    [".intro", "point", "point"],
+    ["#demo", "both", "both palms to start"],
+    ["#gestures", "two", "swipe"],
+    ["#roku", "knob", "twist for volume"],
+    ["#about", "shake", "handshake"],
+    ["#download", "pinch", "pinch to click"],
+  ].map(([sel, name, label]) => ({ el: document.querySelector(sel), name, label })).filter((s) => s.el);
+  const guide = { now: 0, prev: -1, fadeAt: 0, phase: 0 };
+  let lastY = window.scrollY;
+  function stopAt() {
+    const mid = window.innerHeight * 0.45;
+    let i = 0;
+    STOPS.forEach((s, k) => { if (s.el.getBoundingClientRect().top <= mid) i = k; });
+    return i;
+  }
+  function onScroll() {
+    const dy = Math.abs(window.scrollY - lastY);
+    lastY = window.scrollY;
+    if (!reduce) guide.phase = (guide.phase + dy / 650) % 1;
+    const i = stopAt();
+    if (i !== guide.now) { guide.prev = guide.now; guide.now = i; guide.fadeAt = performance.now(); guide.phase = 0.05; }
+  }
+  // a hand in the background that swipes as you scroll: in the top section it is big, in the empty space beside
+  // the intro; after that it sits in the margins, right then left, moving as far across as you've scrolled
+  function drawGuide(now) {
+    const [cx, w, h] = fit(drift);
+    guideLabel.style.opacity = 0;
+    const gutter = (w - 1180) / 2 + 30;
+    const k = reduce ? 1 : clamp((now - guide.fadeAt) / 350);
+    const progress = (i) => {
+      const r = STOPS[i].el.getBoundingClientRect();
+      return clamp((h * 0.45 - r.top) / Math.max(1, r.height));
+    };
+    const box = (i) => {
+      if (i === 0) {
+        if (w < 900) return null;
+        const r = STOPS[0].el.getBoundingClientRect();
+        const bw = Math.min(w * 0.36, 520), bh = Math.min(r.height * 0.9, 420);
+        return { x: Math.min(w - bw - 20, (w + 1180) / 2 - bw - 10), y: r.top + (r.height - bh) / 2, bw, bh, alpha: 0.75 };
+      }
+      if (gutter < 130) return null;
+      const bw = Math.min(gutter - 24, 200), bh = 150;
+      return { x: i % 2 ? gutter / 2 - bw / 2 : w - gutter / 2 - bw / 2, y: h * 0.42 - bh / 2, bw, bh, alpha: 1 };
+    };
+    const draw = (i, alpha) => {
+      const b = i >= 0 ? box(i) : null;
+      if (!b || alpha <= 0) return;
+      const s = Math.min((b.bh - 14) / 2.1, b.bw / 3.2) * 0.95;
+      // right side swipes left, left side swipes right
+      const dir = i % 2 ? 1 : -1, left = !!(i % 2);
+      const p = reduce ? 0.5 : ease(progress(i));
+      const x = (q) => b.bw / 2 + dir * lerp(-0.5, 0.5, q) * (b.bw - s * 1.3);
+      cx.save(); cx.translate(b.x, b.y); cx.globalAlpha = alpha * b.alpha;
+      for (const [lag, a] of [[0.12, 0.12], [0.06, 0.25]]) {
+        if (p - lag <= 0) continue;
+        drawHand(cx, place(pose(OPEN), x(p - lag), b.bh * 0.52, s, 0, left), s, a);
+      }
+      drawHand(cx, place(pose(OPEN), x(p), b.bh * 0.52, s, 0, left), s);
+      cx.restore();
+    };
+    draw(guide.prev, 1 - k);
+    draw(guide.now, k);
+  }
+
+  // one loop for everything
+  function frame(now) {
+    drawGuide(now);
+    drawHero(now);
+    for (const cv of cards) if (seen.has(cv)) drawCard(cv, now);
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  window.addEventListener("scroll", () => { onScroll(); if (reduce) frame(performance.now()); }, { passive: true });
+  window.addEventListener("resize", () => { if (reduce) frame(performance.now()); });
+  onScroll();
+  if (reduce) { for (const cv of cards) seen.add(cv); frame(0); } else requestAnimationFrame(frame);
+}
+</script>
 
 <script type="module">
 // ---- core: begin. A port of zephyr/core (tracker, poses, pointer, pinch, swipes, holds, the fist knob) and
