@@ -183,6 +183,9 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .target { display: grid; justify-items: center; gap: 8px; padding: 18px 6px; border-radius: 14px; border: 1px solid var(--rim); background: var(--dusk); color: var(--mist); font: 700 14px/1.2 var(--font-body); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .target svg { width: 26px; height: 26px; fill: none; stroke: var(--aqua); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .target[aria-pressed="true"] svg.fill { fill: var(--aqua); }
+.target.go { grid-column: 2; padding: 24px 8px; font-size: 18px; }
+.target.go small { font: 400 11.5px/1.3 var(--font-body); color: var(--haze); }
+.target.go svg { width: 30px; height: 30px; }
 .target.hot, .target:hover { border-color: var(--aqua); background: var(--dusk-2); }
 .target.hit { animation: hit 0.35s ease-out; }
 @keyframes hit { 35% { transform: scale(0.93); background: #23303a; } }
@@ -366,20 +369,13 @@ footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; g
         </div>
 
         <div id="pane-point" role="tabpanel" aria-labelledby="tab-point">
-          <p class="how"><b>Point</b> your index finger up to show the pointer, then <b>pinch</b> thumb and index quickly to click. Pinch and hold to write.</p>
+          <p class="how"><b>Point</b> your index finger up to show the pointer, move it onto Start, then <b>pinch</b> thumb and index quickly to click. Pinch and hold to draw.</p>
           <div class="pad" id="pad">
             <span class="pad-label">Your screen</span>
-            <button class="target" type="button" data-act="play" aria-pressed="false">
-              <svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>
-              <span>Play</span>
-            </button>
-            <button class="target" type="button" data-act="next">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="12" rx="2"/><path d="m10.5 9 3 2.5-3 2.5"/></svg>
-              <span>Slide <b id="slide-n">1</b></span>
-            </button>
-            <button class="target" type="button" data-act="like" aria-pressed="false">
-              <svg viewBox="0 0 24 24" class="fill" aria-hidden="true"><path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.1c0 5.1-7 9.4-7 9.4z"/></svg>
-              <span>Like</span>
+            <button class="target go" type="button" data-act="apps">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+              <span>Pinch to start</span>
+              <small>Point here first</small>
             </button>
             <canvas id="ink" aria-hidden="true"></canvas>
             <div id="cursor" class="cursor" hidden></div>
@@ -1881,7 +1877,7 @@ function toast(text) {
 // ---------- point and pinch ----------
 const pad = $("pad"), cursor = $("cursor"), inkCanvas = $("ink");
 const targets = [...pad.querySelectorAll(".target")];
-let clicks = 0, slideN = 1, pointerShown = false, pointerFrozen = false;
+let clicks = 0, pointerShown = false, pointerFrozen = false;
 const strokes = [];
 
 function targetAt(x, y) {
@@ -1904,18 +1900,10 @@ function onPointer(e) {
 
 function activate(t) {
   const act = t.dataset.act;
-  if (act === "play") {
-    const on = t.getAttribute("aria-pressed") !== "true";
-    t.setAttribute("aria-pressed", String(on));
-    t.querySelector("span").textContent = on ? "Pause" : "Play";
-  } else if (act === "next") {
-    slideN = (slideN % 9) + 1;
-    $("slide-n").textContent = String(slideN);
-  } else if (act === "like") {
-    t.setAttribute("aria-pressed", String(t.getAttribute("aria-pressed") !== "true"));
-  }
   clicks += 1;
   if (!reduceMotion) { t.classList.remove("hit"); void t.offsetWidth; t.classList.add("hit"); }
+  // Start: once the click lands, move on to the Apps tab
+  if (act === "apps") setTimeout(() => setMode("apps"), reduceMotion ? 0 : 350);
 }
 targets.forEach((t) => t.addEventListener("click", () => activate(t)));
 
